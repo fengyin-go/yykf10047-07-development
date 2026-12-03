@@ -30,6 +30,14 @@ class Store:
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
+    def ensure_module(self, module: str, default: str = "[]") -> None:
+        """确保 modules 表中存在某个模块的记录行（新领域台账首次写入前调用）。"""
+        with closing(self.connect()) as db, db:
+            db.execute(
+                "INSERT OR IGNORE INTO modules (name, records) VALUES (?, ?)",
+                (module, default),
+            )
+
     @contextmanager
     def edit(self, module):
         with closing(self.connect()) as db, db:
@@ -67,11 +75,16 @@ class Store:
         return next((row for row in self.rows(module) if row["id"] == entry_id), None)
 
     def overview(self):
+        declared = set(SEED_ROWS)
         with closing(self.connect()) as db:
             modules = []
             for key, encoded in db.execute(
                 "SELECT name, records FROM modules ORDER BY name"
             ):
+                # 仅统计注册为通用业务模块的台账；scheme_case 等专用领域台账
+                # 由各自的专用接口与页面呈现，不进入运营概览的模块清单。
+                if key not in declared:
+                    continue
                 rows = json.loads(encoded)
                 modules.append(
                     dict(

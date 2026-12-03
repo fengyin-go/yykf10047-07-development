@@ -5,14 +5,25 @@
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.services.scheme_switch import switch_service
 from app.store import store
 
-app = FastAPI(title="实验记录协作台", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 启动即建立 P4 方案换版场景台账，并把启用状态同步到实验项目方案清单。
+    switch_service.bootstrap()
+    yield
+
+
+app = FastAPI(title="实验记录协作台", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,6 +46,6 @@ def overview() -> dict[str, object]:
 
 
 # 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
-# 否则固定路径会被动态路径抢先匹配。
-for module in ROUTERS:
-    app.include_router(module.router)
+# 否则固定路径会被动态路径抢先匹配；换版专用路由在 routers 汇总中排在资源路由之前。
+for router in ROUTERS:
+    app.include_router(router)

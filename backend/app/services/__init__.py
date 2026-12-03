@@ -2,6 +2,12 @@
 from __future__ import annotations
 
 from app.services.base import BaseModuleService
+from app.services.scheme_switch import SchemeSwitchService, switch_service
+from app.services.protocol_switch import (
+    ProtocolSwitchService,
+    protocol_switch_service,
+)
+from app.services.enablement import EnablementService, enablement_service
 from app.services.project import ProjectService
 from app.services.protocol import ProtocolService
 from app.services.reagent import ReagentService
